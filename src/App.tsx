@@ -109,6 +109,23 @@ function MarketStreet() {
     <ContactShadows position={[0, -.005, -18]} opacity={.28} scale={18} blur={2.8} far={22}/>
   </group>;
 }
+function DynamicMarketLighting() {
+  const warm = useRef<THREE.PointLight>(null);
+  const daylight = useRef<THREE.DirectionalLight>(null);
+  useFrame((_, delta) => {
+    const p = THREE.MathUtils.clamp(motion.progress, 0, 1);
+    const speed = Math.min(Math.abs(motion.velocity), 2);
+    if (warm.current) warm.current.intensity = THREE.MathUtils.damp(warm.current.intensity, 12 + p * 7 + speed * 1.5, 2, delta);
+    if (daylight.current) {
+      daylight.current.intensity = THREE.MathUtils.damp(daylight.current.intensity, 2.2 - p * .55, 1.5, delta);
+      daylight.current.color.lerp(new THREE.Color(p > .55 ? '#f5b66f' : '#ffe1b0'), Math.min(delta, 1));
+    }
+  });
+  return <>
+    <directionalLight ref={daylight} position={[3, 9, 6]} intensity={2.1} color="#ffe1b0" castShadow/>
+    <pointLight ref={warm} position={[-3, 4, 1]} intensity={12} color="#ffb15e" distance={18}/>
+  </>;
+}
 function MarketScene() {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.15, 11], fov: 57 }} gl={{ antialias: true, alpha: false }}>
     <color attach="background" args={['#b9a38a']}/>
