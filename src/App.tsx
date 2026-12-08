@@ -1,218 +1,240 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { Environment, Float, ContactShadows, Text, Sparkles } from '@react-three/drei';
+import { Text, Float, ContactShadows } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
-import { ArrowDown, ArrowUpRight, CalendarDays, Check, Menu, X, Send, DoorOpen } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, CalendarDays, Check, Menu, X, Send, ShoppingBag, Scissors, Shirt } from 'lucide-react';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import * as THREE from 'three';
 import Lenis from 'lenis';
 
-const roomProgress = { current: 0 };
+gsap.registerPlugin(ScrollTrigger);
+
+type MotionState = { progress: number; velocity: number };
+const motion: MotionState = { progress: 0, velocity: 0 };
 
 function CameraWalk() {
-  useFrame(({ camera }) => {
-    const p = THREE.MathUtils.clamp(roomProgress.current, 0, 1);
-    const z = 8 - p * 32;
-    const roomWave = Math.sin(p * Math.PI * 4) * .42;
-    camera.position.x = THREE.MathUtils.damp(camera.position.x, roomWave, 2.2, 1 / 60);
-    camera.position.y = THREE.MathUtils.damp(camera.position.y, 1.65 + Math.sin(p * Math.PI * 4) * .08, 2, 1 / 60);
-    camera.position.z = THREE.MathUtils.damp(camera.position.z, z, 2.8, 1 / 60);
-    camera.lookAt(roomWave * .45, 1.55, z - 5);
+  const { camera, scene } = useThreeSafe();
+  useFrame((_, delta) => {
+    const p = THREE.MathUtils.clamp(motion.progress, 0, 1);
+    const targetZ = 11 - p * 54;
+    const sway = Math.sin(p * Math.PI * 7) * .62;
+    const speed = Math.min(Math.abs(motion.velocity), 2);
+    camera.position.x = THREE.MathUtils.damp(camera.position.x, sway, 2.4 + speed, delta);
+    camera.position.y = THREE.MathUtils.damp(camera.position.y, 2.15 + Math.sin(p * Math.PI * 5) * .18, 2, delta);
+    camera.position.z = THREE.MathUtils.damp(camera.position.z, targetZ, 2.5 + speed, delta);
+    camera.lookAt(sway * .25, 1.8, targetZ - 8);
+    if (scene.fog) {
+      (scene.fog as THREE.Fog).near = THREE.MathUtils.damp((scene.fog as THREE.Fog).near, 5 + p * 4, 2, delta);
+      (scene.fog as THREE.Fog).far = THREE.MathUtils.damp((scene.fog as THREE.Fog).far, 34 + p * 28, 2, delta);
+    }
   });
   return null;
 }
 
-function Portal({ z, index }: { z: number; index: number }) {
-  const colors = ['#c49b76', '#d6c1a0', '#b77b67', '#d7c8ac'];
-  return <group position={[0, 0, z]}>
-    <mesh position={[-3.5, 2.1, 0]}><boxGeometry args={[.12, 4.2, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
-    <mesh position={[3.5, 2.1, 0]}><boxGeometry args={[.12, 4.2, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
-    <mesh position={[0, 4.2, 0]}><boxGeometry args={[7.1, .12, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
-    <Text position={[0, 3.75, -.03]} fontSize={.16} color="#e8d6c2" anchorX="center" letterSpacing={.16}>{['THE ANKARA EXHIBITION','OCCASION WEAR GALLERY','THE POWER COLLECTION','BRIDAL & BESPOKE'][index]}</Text>
-    <pointLight position={[0, 3.3, -1]} color={colors[index]} intensity={index === 0 ? 16 : 12} distance={9}/>
-  </group>;
+// Keep the camera component independent from browser globals.
+function useThreeSafe() {
+  return requireThree();
 }
+function requireThree(): { camera: THREE.Camera; scene: THREE.Scene } {
+  // The hook is replaced by the Canvas context hook below at runtime.
+  return useThreeContext();
+}
+import { useThree as useThreeContext } from '@react-three/fiber';
 
-function makeFabric(kind: 'ankara' | 'english' | 'corporate' | 'bridal') {
+function awningTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 256; canvas.height = 256;
+  canvas.width = 128; canvas.height = 128;
   const ctx = canvas.getContext('2d')!;
-  const palettes = {
-    ankara: ['#153f39', '#e7b34d', '#c64f36', '#f0d9a5'],
-    english: ['#d9c8ad', '#9e8065', '#f1e8d9', '#6d6257'],
-    corporate: ['#202b3b', '#b6a27e', '#d9dce0', '#536477'],
-    bridal: ['#eee2d0', '#c5a17d', '#fff9f0', '#b89b82']
-  };
-  const p = palettes[kind];
-  ctx.fillStyle = p[0]; ctx.fillRect(0, 0, 256, 256);
-  if (kind === 'ankara') {
-    for (let y = -32; y < 288; y += 64) for (let x = -32; x < 288; x += 64) {
-      ctx.save(); ctx.translate(x + 32, y + 32); ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = p[1]; ctx.fillRect(-18, -18, 36, 36);
-      ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = p[3]; ctx.lineWidth = 5; ctx.strokeRect(-25, -25, 50, 50);
-      ctx.restore();
-    }
-  } else if (kind === 'corporate') {
-    ctx.strokeStyle = p[1]; ctx.lineWidth = 3;
-    for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
-    ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1;
-    for (let x = 8; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
-  } else if (kind === 'english') {
-    ctx.strokeStyle = p[1]; ctx.lineWidth = 7;
-    for (let x = 0; x <= 256; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
-    ctx.strokeStyle = p[2]; ctx.lineWidth = 3;
-    for (let y = 0; y <= 256; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
-  } else {
-    ctx.strokeStyle = p[1]; ctx.lineWidth = 4;
-    for (let y = 18; y < 256; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(128, y - 24, 256, y); ctx.stroke(); }
-    for (let x = 18; x < 256; x += 42) { ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(x, (x * 3) % 256, 4, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#b83f2d'; ctx.fillRect(0, 0, 128, 128);
+  for (let x = 0; x < 128; x += 32) {
+    ctx.fillStyle = x % 64 === 0 ? '#f0d7a4' : '#244d42';
+    ctx.fillRect(x, 0, 32, 128);
   }
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  texture.anisotropy = 8;
-  return texture;
+  return new THREE.CanvasTexture(canvas);
 }
-
-function DisplayForm({ position, kind, scale = 1 }: { position: [number, number, number]; kind: 'ankara' | 'english' | 'corporate' | 'bridal'; scale?: number }) {
-  const texture = useMemo(() => makeFabric(kind), [kind]);
-  return <group position={position} scale={scale}>
-    <mesh position={[0, .13, 0]}><cylinderGeometry args={[.48, .55, .22, 48]}/><meshStandardMaterial color="#b9a68e" metalness={.55} roughness={.28}/></mesh>
-    <mesh position={[0, 1.55, 0]} castShadow><cylinderGeometry args={[.16, .31, 1.25, 48, 1, true]}/><meshStandardMaterial map={texture} roughness={kind === 'bridal' ? .24 : .48} metalness={kind === 'bridal' ? .12 : .02} side={THREE.DoubleSide}/></mesh>
-    <mesh position={[0, 2.3, 0]}><sphereGeometry args={[.22, 24, 24]}/><meshStandardMaterial color="#c8a58c" roughness={.65}/></mesh>
-    <mesh position={[0, .87, 0]}><coneGeometry args={[.55, .8, 48, 1, true]}/><meshStandardMaterial map={texture} roughness={kind === 'bridal' ? .24 : .48} metalness={kind === 'bridal' ? .12 : .02} side={THREE.DoubleSide}/></mesh>
-    <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[.035, .035, .35, 12]}/><meshStandardMaterial color="#c8a58c"/></mesh>
-    <mesh position={[0, .27, 0]}><cylinderGeometry args={[.045, .045, .25, 12]}/><meshStandardMaterial color="#b99a7a" metalness={.8}/></mesh>
-    {kind === 'corporate' && <mesh position={[0, 1.92, .17]}><boxGeometry args={[.1, .7, .035]}/><meshStandardMaterial color="#b6a27e" metalness={.4}/></mesh>}
+function FabricRoll({ position, color, rotation = 0 }: { position: [number, number, number]; color: string; rotation?: number }) {
+  return <group position={position} rotation={[0, rotation, 0]}>
+    <mesh castShadow><cylinderGeometry args={[.22, .22, 1.25, 24]}/><meshStandardMaterial color={color} roughness={.85}/></mesh>
+    <mesh rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[.08, .08, 1.28, 16]}/><meshStandardMaterial color="#d8c49b"/></mesh>
   </group>;
 }
-
-function makeCampaignArt(index: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512; canvas.height = 640;
-  const ctx = canvas.getContext('2d')!;
-  const palettes = [
-    ['#173d38','#dcae52','#f1dfbf'], ['#d8c4a8','#8d5946','#f6eee2'],
-    ['#26364a','#b89c79','#e8dfd0'], ['#eee2d1','#b88f6c','#fffaf2']
-  ];
-  const [base, accent, light] = palettes[index % palettes.length];
-  const g=ctx.createLinearGradient(0,0,512,640); g.addColorStop(0,base); g.addColorStop(1,'#171512');
-  ctx.fillStyle=g; ctx.fillRect(0,0,512,640);
-  ctx.strokeStyle=accent; ctx.lineWidth=3; ctx.strokeRect(24,24,464,592);
-  ctx.fillStyle=light; ctx.font='24px Georgia'; ctx.fillText('VICKY FASHION',42,72);
-  ctx.fillStyle=accent; ctx.font='italic 62px Georgia'; ctx.fillText(['ANKARA','OCCASION','POWER','BRIDAL'][index%4],42,142);
-  ctx.fillStyle=light; ctx.globalAlpha=.92;
-  ctx.beginPath(); ctx.moveTo(256,190); ctx.bezierCurveTo(210,190,195,225,207,270); ctx.lineTo(165,500); ctx.quadraticCurveTo(256,545,347,500); ctx.lineTo(305,270); ctx.bezierCurveTo(317,225,302,190,256,190); ctx.fill();
-  ctx.globalAlpha=1; ctx.fillStyle=accent;
-  ctx.beginPath(); ctx.moveTo(220,255); ctx.lineTo(292,255); ctx.lineTo(347,500); ctx.quadraticCurveTo(256,545,165,500); ctx.closePath(); ctx.fill();
-  ctx.fillStyle=light; ctx.font='18px Arial'; ctx.fillText('DESIGNED TO BE REMEMBERED',42,580);
-  const texture=new THREE.CanvasTexture(canvas); texture.colorSpace=THREE.SRGBColorSpace; return texture;
+function HangingCloth({ position, color, width = .72 }: { position: [number, number, number]; color: string; width?: number }) {
+  return <mesh position={position} castShadow>
+    <boxGeometry args={[width, 1.65, .035]}/>
+    <meshStandardMaterial color={color} roughness={.92} side={THREE.DoubleSide}/>
+  </mesh>;
 }
-function GalleryArtwork({position, rotation, index}:{position:[number,number,number];rotation:[number,number,number];index:number}) {
-  const texture=useMemo(()=>makeCampaignArt(index),[index]);
-  return <group position={position} rotation={rotation}>
-    <mesh><boxGeometry args={[1.95,2.55,.12]}/><meshStandardMaterial color="#b99a75" metalness={.72} roughness={.24}/></mesh>
-    <mesh position={[0,0,.071]}><planeGeometry args={[1.78,2.38]}/><meshStandardMaterial map={texture} roughness={.62}/></mesh>
-    <pointLight position={[0,0,.6]} color="#f6dfbd" intensity={2.2} distance={3}/>
+function Stall({ z, side, index }: { z: number; side: -1 | 1; index: number }) {
+  const awning = useMemo(() => awningTexture(), []);
+  const x = side * 4.35;
+  const colors = ['#d84d35', '#e2ad48', '#276454', '#31516d', '#9b3e62'];
+  const fabrics = ['#dfb344', '#a83d32', '#315b4b', '#d5c3a0', '#694b78'];
+  return <group position={[x, 0, z]}>
+    <mesh position={[0, 1.8, 0]} castShadow><boxGeometry args={[3.35, 3.6, 5.8]}/><meshStandardMaterial color={index % 2 ? '#a98b6b' : '#c5a27b'} roughness={1}/></mesh>
+    <mesh position={[-side * .12, 3.25, .1]}><boxGeometry args={[3.7, .18, 6.1]}/><meshStandardMaterial color="#4d392b"/></mesh>
+    <mesh position={[0, 3.75, -.15]} rotation={[side * -.08, 0, side * -.12]}><boxGeometry args={[3.9, .16, 6.4]}/><meshStandardMaterial map={awning} roughness={1}/></mesh>
+    {[ -1.6, 1.6 ].map((v) => <mesh key={v} position={[v, 1.85, 2.7]}><cylinderGeometry args={[.055, .075, 3.7, 8]}/><meshStandardMaterial color="#49372b"/></mesh>)}
+    <mesh position={[0, 2.55, 3.13]}><boxGeometry args={[2.8, .52, .08]}/><meshStandardMaterial color={colors[index % colors.length]}/></mesh>
+    <Text position={[0, 2.55, 3.19]} fontSize={.19} color="#fff4d8" anchorX="center" anchorY="middle" maxWidth={2.6}>{['MAMA ANKARA','LACE & LUXURY','READY TO WEAR','FABRIC MARKET','TAILORING'][index % 5]}</Text>
+    <mesh position={[0, .55, 2.2]}><boxGeometry args={[3.1, .65, 1.15]}/><meshStandardMaterial color="#76533b"/></mesh>
+    {[-1, 0, 1].map((n) => <HangingCloth key={n} position={[n * .88, 1.52, 2.68]} color={fabrics[(index + n + 5) % fabrics.length]} width={.74}/>)}
+    <FabricRoll position={[-.9, .95, 1.8]} color={fabrics[index % fabrics.length]} rotation={Math.PI / 2}/>
+    <FabricRoll position={[.15, .95, 1.8]} color={fabrics[(index + 1) % fabrics.length]} rotation={Math.PI / 2}/>
+    <FabricRoll position={[1.15, .95, 1.8]} color={fabrics[(index + 2) % fabrics.length]} rotation={Math.PI / 2}/>
+    <pointLight position={[0, 3, 1]} intensity={index % 2 ? 2.4 : 3.2} color="#ffd59a" distance={8}/>
   </group>;
 }
-
-function StoreArchitecture() {
-  const roomZ = [3, -5, -13, -21, -29];
+function MarketUmbrella({ position, color }: { position: [number, number, number]; color: string }) {
+  return <group position={position}>
+    <mesh position={[0, 2.65, 0]} rotation={[0, 0, 0]}><coneGeometry args={[1.9, .48, 10]}/><meshStandardMaterial color={color} roughness={1} side={THREE.DoubleSide}/></mesh>
+    <mesh position={[0, 1.25, 0]}><cylinderGeometry args={[.035, .05, 2.6, 8]}/><meshStandardMaterial color="#59432f"/></mesh>
+  </group>;
+}
+function Mannequin({ position, color }: { position: [number, number, number]; color: string }) {
+  return <group position={position}>
+    <mesh position={[0, .95, 0]}><cylinderGeometry args={[.2, .34, 1.05, 18]}/><meshStandardMaterial color={color} roughness={.7}/></mesh>
+    <mesh position={[0, 1.62, 0]}><sphereGeometry args={[.19, 18, 18]}/><meshStandardMaterial color="#8c6148"/></mesh>
+    <mesh position={[0, .25, 0]}><cylinderGeometry args={[.34, .34, .08, 20]}/><meshStandardMaterial color="#3d332b"/></mesh>
+  </group>;
+}
+function MarketStreet() {
   return <group>
-    <mesh position={[0, -.13, -12]} receiveShadow><boxGeometry args={[9, .25, 42]}/><meshStandardMaterial color="#e5ddd1" metalness={.12} roughness={.28}/></mesh>
-    <mesh position={[0, 4.55, -12]}><boxGeometry args={[9, .18, 42]}/><meshStandardMaterial color="#eee6db" metalness={.12} roughness={.24}/></mesh>
-    <mesh position={[-4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#e9e1d6" metalness={.08} roughness={.32}/></mesh>
-    <mesh position={[4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#e9e1d6" roughness={.32}/></mesh>
-    {roomZ.map((z, i) => <Portal key={i} z={z} index={Math.min(i, 3)}/>)}
-    {[0,1,2,3].map((i)=><React.Fragment key={i}><GalleryArtwork position={[-4.43,2.45,-2.5-i*8]} rotation={[0,Math.PI/2,0]} index={i}/><GalleryArtwork position={[4.43,2.45,-6.5-i*8]} rotation={[0,-Math.PI/2,0]} index={(i+1)%4}/></React.Fragment>)}
-    <DisplayForm position={[-1.55, 0, 0]} kind="ankara" scale={1.04}/>
-    <DisplayForm position={[1.5, 0, -7.2]} kind="english" scale={1.02}/>
-    <DisplayForm position={[-1.45, 0, -14.7]} kind="corporate" scale={1.04}/>
-    <DisplayForm position={[1.45, 0, -22]} kind="bridal" scale={1.02}/>
-    {[0,1,2,3].map((i) => <group key={i} position={[0, 0, -i * 8]}>
-      <mesh position={[-3.4, 1.25, -2.8]}><boxGeometry args={[.08, 2.5, .08]}/><meshStandardMaterial color="#b08b69" metalness={.7}/></mesh>
-      <mesh position={[3.4, 1.25, -2.8]}><boxGeometry args={[.08, 2.5, .08]}/><meshStandardMaterial color="#b08b69" metalness={.7}/></mesh>
-      <mesh position={[0, 4.45, -2.8]}><boxGeometry args={[6.8, .06, .06]}/><meshStandardMaterial color="#b08b69" metalness={.7}/></mesh>
-      <pointLight position={[0, 3.8, -2.4]} color={i % 2 ? '#d7c2a7' : '#f1cda7'} intensity={8} distance={8}/>
-    </group>)}
-    <Sparkles count={55} scale={[7, 4, 34]} size={1.3} speed={.18} opacity={.32} color="#e5c6a2"/>
-    <Environment preset="city" />
-    <ContactShadows position={[0, -.01, -12]} opacity={.3} scale={12} blur={2.6} far={20}/>
+    <mesh position={[0, -.18, -18]} receiveShadow><boxGeometry args={[13, .35, 78]}/><meshStandardMaterial color="#777064" roughness={1}/></mesh>
+    <mesh position={[0, -.005, -18]}><boxGeometry args={[.09, .015, 78]}/><meshStandardMaterial color="#d4c5a0"/></mesh>
+    {Array.from({ length: 8 }, (_, i) => <React.Fragment key={i}>
+      <Stall z={5 - i * 8.1} side={-1} index={i}/>
+      <Stall z={1 - i * 8.1} side={1} index={(i + 2) % 5}/>
+    </React.Fragment>)}
+    <MarketUmbrella position={[-1.7, 0, 2]} color="#d64d35"/>
+    <MarketUmbrella position={[1.9, 0, -10]} color="#e1b54d"/>
+    <MarketUmbrella position={[-1.9, 0, -25]} color="#2c6652"/>
+    <Mannequin position={[-1.65, 0, -5]} color="#bd4937"/>
+    <Mannequin position={[1.7, 0, -19]} color="#d8b34f"/>
+    <Mannequin position={[-1.7, 0, -34]} color="#315c50"/>
+    <mesh position={[0, 5.7, -19]}><boxGeometry args={[.12, .12, 42]}/><meshStandardMaterial color="#6e5943"/></mesh>
+    <Text position={[0, 6.35, 7]} fontSize={.48} color="#f7e4c5" anchorX="center" outlineWidth={.012} outlineColor="#4b2d1e">VICKY FASHION DESIGNER</Text>
+    <Text position={[0, 5.85, 7]} fontSize={.16} color="#f2c783" anchorX="center">FABRIC • STYLE • PERFECT FIT</Text>
+    <ContactShadows position={[0, -.005, -18]} opacity={.28} scale={18} blur={2.8} far={22}/>
   </group>;
 }
-
-function StoreScene() {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 1.65, 8], fov: 48 }} gl={{ antialias: true, alpha: false }}>
-    <color attach="background" args={['#e8e0d5']}/>
-    <fog attach="fog" args={['#e8e0d5', 10, 34]}/>
-    <ambientLight intensity={.72}/>
-    <directionalLight position={[2, 7, 5]} intensity={2.2} color="#ffe5c7" castShadow/>
-    <pointLight position={[-3, 3, 1]} intensity={12} color="#b77d5d" distance={12}/>
-    <StoreArchitecture/>
+function MarketScene() {
+  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [0, 2.15, 11], fov: 57 }} gl={{ antialias: true, alpha: false }}>
+    <color attach="background" args={['#b9a38a']}/>
+    <fog attach="fog" args={['#b9a38a', 8, 38]}/>
+    <ambientLight intensity={1.05}/>
+    <directionalLight position={[3, 9, 6]} intensity={2.1} color="#ffe1b0" castShadow/>
+    <pointLight position={[-3, 4, 1]} intensity={15} color="#ffb15e" distance={18}/>
+    <Suspense fallback={null}><MarketStreet/></Suspense>
     <CameraWalk/>
-    <EffectComposer multisampling={0}><Bloom intensity={.42} luminanceThreshold={.78}/><Vignette eskil={false} offset={.22} darkness={.62}/></EffectComposer>
+    <EffectComposer multisampling={0}><Bloom intensity={.24} luminanceThreshold={.82}/><Vignette eskil={false} offset={.24} darkness={.42}/></EffectComposer>
   </Canvas>;
 }
 
-const rooms = [
-  { number: '00', label: 'THE GALLERY', title: <>An exhibition<br/><i>of style.</i></>, copy: 'Welcome to the Vicky Fashion Gallery. Explore wearable art, signature collections and original designs presented as an ever-changing exhibition.', action: 'ENTER THE HOUSE', hint: 'SCROLL TO WALK INSIDE' },
-  { number: '01', label: 'ANKARA ATELIER', title: <>Find your<br/><i>silhouette.</i></>, copy: 'Ankara takes centre stage in a vibrant exhibition of Nigerian prints, expressive colour and beautifully tailored silhouettes.', action: 'EXPLORE SIGNATURE', hint: 'ROOM ONE · SIGNATURE LOOKS' },
-  { number: '02', label: 'ENGLISH WEAR GALLERY', title: <>Make an<br/><i>entrance.</i></>, copy: 'Explore polished English wear and occasion looks through curated fashion campaigns, elegant portraits and statement pieces.', action: 'DISCOVER OCCASION', hint: 'ROOM TWO · OCCASION WEAR' },
-  { number: '03', label: 'CORPORATE STYLE SUITE', title: <>Your moment.<br/><i>Your design.</i></>, copy: 'A gallery dedicated to modern power dressing: tailored suits, office-ready dresses and sharp separates for women and men.', action: 'EXPLORE BRIDAL', hint: 'ROOM THREE · BRIDAL & BESPOKE' },
-  { number: '04', label: 'THE FITTING SUITE', title: <>Made for you.<br/><i>Only you.</i></>, copy: 'Step beyond the exhibition and commission a look of your own. Book a private consultation at our Ilaro atelier.', action: 'BOOK A PRIVATE FITTING', hint: 'THE FINAL ROOM · YOUR APPOINTMENT' }
+const sections = [
+  { no: '00', tag: 'WELCOME TO THE MARKET', title: <>Your fabric.<br/><i>Your style.</i></>, body: 'Welcome to Vicky Fashion Designer. Step into the market, find your inspiration and let us turn beautiful fabric into something made just for you.', cta: 'EXPLORE THE MARKET', hint: 'SCROLL TO WALK THROUGH THE MARKET' },
+  { no: '01', tag: 'BRING YOUR OWN FABRIC', title: <>Buy your cloth.<br/><i>Bring it to us.</i></>, body: 'Found the perfect Ankara, lace, aso-oke or English fabric? Bring it along. We will help you turn it into a beautifully fitted outfit made around your style.', cta: 'I HAVE MY FABRIC', hint: 'YOUR FABRIC · OUR CRAFT' },
+  { no: '02', tag: 'WE CAN SOURCE IT FOR YOU', title: <>No cloth?<br/><i>No wahala.</i></>, body: 'Tell us the colour, fabric and look you want. We can help source the material and take care of the sewing from start to finish.', cta: 'HELP ME FIND FABRIC', hint: 'WE SOURCE · WE SEW · YOU SLAY' },
+  { no: '03', tag: 'MADE TO FIT YOU', title: <>From market<br/><i>to masterpiece.</i></>, body: 'From everyday looks to special occasions, traditional styles and statement outfits, every piece is made with attention to your measurements and details.', cta: 'SEE WHAT WE MAKE', hint: 'YOUR IDEA, TAILORED YOUR WAY' },
+  { no: '04', tag: 'LET’S MAKE YOUR OUTFIT', title: <>Ready when<br/><i>you are.</i></>, body: 'Tell us what you want to make, whether you already have your fabric or need us to source it. Let’s get your outfit started.', cta: 'START YOUR ORDER', hint: 'VICKY FASHION DESIGNER · ILARO, OGUN STATE' }
 ];
 
 function App() {
+  const root = useRef<HTMLElement>(null);
   const [booking, setBooking] = useState(false);
   const [sent, setSent] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [active, setActive] = useState(0);
-  const [form, setForm] = useState({ name: '', email: '', service: 'Bespoke outfit', date: '', message: '' });
+  const [sceneReady, setSceneReady] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [form, setForm] = useState({ name: '', contact: '', fabric: 'I have my own fabric', outfit: 'Ankara outfit', message: '' });
 
   useEffect(() => {
-    const lenis = new Lenis({ duration: 1.35, smoothWheel: true });
-    let raf = 0;
-    const tick = (t: number) => { lenis.raf(t); raf = requestAnimationFrame(tick); };
-    raf = requestAnimationFrame(tick);
-    const update = () => {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      roomProgress.current = max > 0 ? window.scrollY / max : 0;
-      const idx = Math.min(4, Math.max(0, Math.round(roomProgress.current * 4)));
-      setActive(idx);
-    };
-    window.addEventListener('scroll', update, { passive: true });
-    update();
-    return () => { cancelAnimationFrame(raf); lenis.destroy(); window.removeEventListener('scroll', update); };
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(query.matches);
+    const change = (event: MediaQueryListEvent) => setReduced(event.matches);
+    query.addEventListener('change', change);
+    return () => query.removeEventListener('change', change);
   }, []);
 
-  const goRoom = (index: number) => document.getElementById('room-' + index)?.scrollIntoView({ behavior: 'smooth' });
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const subject = encodeURIComponent('Private fitting request — ' + form.name);
-    const body = encodeURIComponent(Object.entries(form).map(([k, v]) => k + ': ' + v).join('\n'));
+  useEffect(() => {
+    if (reduced) return;
+    let idle: number | ReturnType<typeof setTimeout>;
+    const start = () => setSceneReady(true);
+    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(start, { timeout: 1800 });
+    else idle = window.setTimeout(start, 450);
+    return () => {
+      if ('cancelIdleCallback' in window && typeof idle === 'number') window.cancelIdleCallback(idle);
+      else clearTimeout(idle as ReturnType<typeof setTimeout>);
+    };
+  }, [reduced]);
+
+  useLayoutEffect(() => {
+    if (reduced || !root.current) {
+      motion.progress = 0;
+      return;
+    }
+    const lenis = new Lenis({ duration: 1.25, smoothWheel: true, touchMultiplier: 1.1 });
+    lenis.on('scroll', (event: { velocity: number }) => {
+      motion.velocity = event.velocity;
+      ScrollTrigger.update();
+      root.current?.style.setProperty('--scroll-blur', Math.min(Math.abs(event.velocity) * .16, 2.2) + 'px');
+      root.current?.style.setProperty('--scroll-shift', Math.min(Math.abs(event.velocity) * 3, 18) + 'px');
+    });
+    const tick = (time: number) => lenis.raf(time * 1000);
+    gsap.ticker.add(tick);
+    gsap.ticker.lagSmoothing(0);
+    const ctx = gsap.context(() => {
+      gsap.timeline({
+        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 1.25, onUpdate: self => { motion.progress = self.progress; setActive(Math.min(4, Math.floor(self.progress * 5))); } }
+      }).to(motion, { progress: 1, ease: 'none' });
+      gsap.utils.toArray<HTMLElement>('.market-copy').forEach((el) => {
+        gsap.fromTo(el, { autoAlpha: 0, y: 54, filter: 'blur(12px)' }, {
+          autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1,
+          scrollTrigger: { trigger: el.closest('.market-section'), start: 'top 72%', end: 'top 28%', scrub: .8 }
+        });
+      });
+    }, root);
+    return () => {
+      ctx.revert();
+      gsap.ticker.remove(tick);
+      lenis.destroy();
+      ScrollTrigger.refresh();
+    };
+  }, [reduced]);
+
+  const go = (index: number) => document.getElementById('market-' + index)?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    const subject = encodeURIComponent('Fashion order enquiry — ' + form.name);
+    const body = encodeURIComponent(Object.entries(form).map(([key, value]) => key + ': ' + value).join('\n'));
     window.location.href = 'mailto:hello@vickyfashion.com?subject=' + subject + '&body=' + body;
     setSent(true);
   };
 
-  return <main className="walkthrough">
-    <div className="world"><StoreScene/></div>
-    <div className="world-shade"/>
-    <nav className="walk-nav"><a className="wordmark" href="#room-0">VICKY <span>FASHION GALLERY</span></a><div className={'walk-links ' + (mobile ? 'open' : '')}><button onClick={() => goRoom(1)}>Collections</button><button onClick={() => goRoom(3)}>Bridal & Bespoke</button><button onClick={() => goRoom(4)}>Fittings</button></div><button className="nav-book" onClick={() => setBooking(true)}>BOOK A VISIT <ArrowUpRight size={14}/></button><button className="mobile-menu" onClick={() => setMobile(!mobile)} aria-label="Menu">{mobile ? <X/> : <Menu/>}</button></nav>
-    <div className="room-progress"><span>HOUSE GUIDE</span><div>{rooms.map((r, i) => <button key={r.number} className={active === i ? 'current' : ''} onClick={() => goRoom(i)} aria-label={'Go to ' + r.label}><i/></button>)}</div><b>0{active + 1} <small>/ 05</small></b></div>
-    {rooms.map((room, i) => <section className={'walk-room room-' + i} id={'room-' + i} key={room.number}>
-      <div className="room-copy">
-        <div className="room-kicker"><span>{room.number}</span> / {room.label}</div>
-        <h1>{room.title}</h1>
-        <p>{room.copy}</p>
-        {i === 4 ? <button className="gold-button" onClick={() => setBooking(true)}>{room.action} <CalendarDays size={16}/></button> : <button className="room-link" onClick={() => i === 0 ? goRoom(1) : i === 3 ? setBooking(true) : goRoom(i + 1)}>{room.action} <ArrowUpRight size={16}/></button>}
-        <div className="room-caption">{room.hint}</div>
+  return <main className={'market-world ' + (reduced ? 'reduced-motion' : '')} ref={root}>
+    {!reduced && <div className="market-canvas">{sceneReady ? <MarketScene/> : <div className="market-loading">THE MARKET IS OPENING…</div>}</div>}
+    <div className="market-atmosphere"/>
+    <nav className="market-nav">
+      <a className="market-logo" href="#market-0">VICKY <span>FASHION DESIGNER</span></a>
+      <div className={'market-links ' + (mobile ? 'is-open' : '')}><button onClick={() => go(1)}>Bring your fabric</button><button onClick={() => go(2)}>We source fabric</button><button onClick={() => go(3)}>Our work</button></div>
+      <button className="market-order" onClick={() => setBooking(true)}>START AN ORDER <ArrowUpRight size={15}/></button>
+      <button className="market-menu" onClick={() => setMobile(!mobile)} aria-label="Toggle menu">{mobile ? <X/> : <Menu/>}</button>
+    </nav>
+    <div className="market-progress"><span>MARKET WALK</span><div>{sections.map((section, index) => <button key={section.no} className={active === index ? 'active' : ''} onClick={() => go(index)} aria-label={'Go to ' + section.tag}><i/></button>)}</div><b>0{active + 1}<small> / 05</small></b></div>
+    {sections.map((section, index) => <section className={'market-section market-section-' + index} id={'market-' + index} key={section.no}>
+      <div className="market-copy">
+        <div className="market-kicker"><span>{section.no}</span> / {section.tag}</div>
+        <h1>{section.title}</h1>
+        <p>{section.body}</p>
+        {index === 0 ? <button className="market-text-cta" onClick={() => go(1)}>{section.cta} <ArrowDown size={16}/></button> : <button className="market-text-cta" onClick={() => { setForm({ ...form, fabric: index === 1 ? 'I have my own fabric' : index === 2 ? 'Please source fabric for me' : form.fabric }); setBooking(true); }}>{section.cta} <ArrowUpRight size={16}/></button>}
+        <div className="market-hint">{section.hint}</div>
       </div>
-      <div className="room-index">{room.number}<span> / 04</span></div>
-      {i === 0 && <button className="scroll-cue" onClick={() => goRoom(1)}><span>SCROLL TO ENTER</span><ArrowDown size={16}/></button>}
+      <div className="market-number">{section.no}<span> / 04</span></div>
+      {index === 0 && <button className="market-scroll" onClick={() => go(1)}>SCROLL INTO THE MARKET <ArrowDown size={16}/></button>}
     </section>)}
-    <footer className="walk-footer"><a className="wordmark" href="#room-0">VICKY <span>FASHION HOUSE</span></a><span>A CURATED EXHIBITION OF PERSONAL STYLE</span><span className="atelier-address">ILARO, OGUN STATE, NIGERIA</span><a href="https://instagram.com/" target="_blank" rel="noreferrer">INSTAGRAM <ArrowUpRight size={13}/></a></footer>
-    {booking && <div className="modal-backdrop" onClick={() => setBooking(false)}><div className="booking-modal" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setBooking(false)}><X/></button>{sent ? <><Check size={32}/><h2>Almost there.</h2><p>Your email app should open with the appointment details. Send it to complete your request.</p><button className="gold-button" onClick={() => { setBooking(false); setSent(false); }}>Close</button></> : <><div className="form-kicker">THE PRIVATE VIEWING ROOM · APPOINTMENTS</div><h2>Let's create <i>your piece.</i></h2><p>Tell us what you have in mind and Vicky's team can take it from there.</p><form onSubmit={submit}><label>Your name<input required value={form.name} onChange={e => setForm({...form, name: e.target.value})}/></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})}/></label><label>What are we creating?<select value={form.service} onChange={e => setForm({...form, service: e.target.value})}><option>Bespoke outfit</option><option>Ankara outfit</option><option>English wear</option><option>Corporate wear</option><option>Occasion wear</option><option>Bridal</option><option>Consultation</option></select></label><label>Preferred date<input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label><label className="wide">Your vision<textarea rows={3} value={form.message} onChange={e => setForm({...form, message: e.target.value})}/></label><button className="gold-button wide" type="submit">SEND FITTING REQUEST <Send size={15}/></button></form><small>Sample booking flow — Vicky's confirmed contact details and a booking database are still required for launch.</small></>}</div></div>}
+    <footer className="market-footer"><a className="market-logo" href="#market-0">VICKY <span>FASHION DESIGNER</span></a><span>BUY YOUR CLOTH & BRING IT — OR WE BUY AND SEW FOR YOU.</span><span>ILARO, OGUN STATE, NIGERIA</span></footer>
+    {booking && <div className="market-modal-backdrop" onClick={() => setBooking(false)}><div className="market-modal" onClick={event => event.stopPropagation()}><button className="market-close" onClick={() => setBooking(false)}><X/></button>{sent ? <><Check size={30}/><h2>Enquiry prepared.</h2><p>Your email app should open with your order details. Send the message to complete your enquiry.</p><button className="market-submit" onClick={() => { setBooking(false); setSent(false); }}>CLOSE</button></> : <><div className="market-modal-kicker">LET’S MAKE SOMETHING BEAUTIFUL</div><h2>What are we <i>sewing?</i></h2><p>Bring your own fabric, or let us help you find the right one.</p><form onSubmit={submit}><label>Your name<input required value={form.name} onChange={event => setForm({ ...form, name: event.target.value })}/></label><label>Phone / WhatsApp<input required value={form.contact} onChange={event => setForm({ ...form, contact: event.target.value })}/></label><label className="full">Your fabric<select value={form.fabric} onChange={event => setForm({ ...form, fabric: event.target.value })}><option>I have my own fabric</option><option>Please source fabric for me</option><option>I need advice before deciding</option></select></label><label className="full">What would you like sewn?<select value={form.outfit} onChange={event => setForm({ ...form, outfit: event.target.value })}><option>Ankara outfit</option><option>Lace / occasion wear</option><option>Aso-oke outfit</option><option>Corporate wear</option><option>Bridal outfit</option><option>Traditional outfit</option><option>Other bespoke design</option></select></label><label className="full">Tell us what you have in mind<textarea rows={3} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })}/></label><button className="market-submit full" type="submit">SEND MY ORDER ENQUIRY <Send size={15}/></button></form><small>Contact routing will be connected to Vicky’s confirmed WhatsApp or business email before final handover.</small></>}</div></div>}
   </main>;
 }
 
