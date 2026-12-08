@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Text, Float, ContactShadows } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import { ArrowDown, ArrowUpRight, CalendarDays, Check, Menu, X, Send, ShoppingBag, Scissors, Shirt } from 'lucide-react';
@@ -14,7 +14,7 @@ type MotionState = { progress: number; velocity: number };
 const motion: MotionState = { progress: 0, velocity: 0 };
 
 function CameraWalk() {
-  const { camera, scene } = useThreeSafe();
+  const { camera, scene } = useThree();
   useFrame((_, delta) => {
     const p = THREE.MathUtils.clamp(motion.progress, 0, 1);
     const targetZ = 11 - p * 54;
@@ -32,15 +32,6 @@ function CameraWalk() {
   return null;
 }
 
-// Keep the camera component independent from browser globals.
-function useThreeSafe() {
-  return requireThree();
-}
-function requireThree(): { camera: THREE.Camera; scene: THREE.Scene } {
-  // The hook is replaced by the Canvas context hook below at runtime.
-  return useThreeContext();
-}
-import { useThree as useThreeContext } from '@react-three/fiber';
 
 function awningTexture() {
   const canvas = document.createElement('canvas');
@@ -186,7 +177,7 @@ function App() {
     gsap.ticker.lagSmoothing(0);
     const ctx = gsap.context(() => {
       gsap.timeline({
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 1.25, onUpdate: self => { motion.progress = self.progress; setActive(Math.min(4, Math.floor(self.progress * 5))); } }
+        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 1.25, onUpdate: self => { motion.progress = self.progress; const next = Math.min(4, Math.floor(self.progress * 5)); setActive(previous => previous === next ? previous : next); } }
       }).to(motion, { progress: 1, ease: 'none' });
       gsap.utils.toArray<HTMLElement>('.market-copy').forEach((el) => {
         gsap.fromTo(el, { autoAlpha: 0, y: 54, filter: 'blur(12px)' }, {
