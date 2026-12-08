@@ -76,12 +76,11 @@ function makeFabric(kind: 'ankara' | 'english' | 'corporate' | 'bridal') {
 
 function DisplayForm({ position, kind, scale = 1 }: { position: [number, number, number]; kind: 'ankara' | 'english' | 'corporate' | 'bridal'; scale?: number }) {
   const texture = useMemo(() => makeFabric(kind), [kind]);
-  const fabric = useMemo(() => new THREE.MeshStandardMaterial({ map: texture, roughness: kind === 'bridal' ? .24 : .48, metalness: kind === 'bridal' ? .12 : .02, side: THREE.DoubleSide }), [texture, kind]);
   return <group position={position} scale={scale}>
     <mesh position={[0, .13, 0]}><cylinderGeometry args={[.48, .55, .22, 48]}/><meshStandardMaterial color="#b9a68e" metalness={.55} roughness={.28}/></mesh>
-    <mesh position={[0, 1.55, 0]} castShadow><cylinderGeometry args={[.16, .31, 1.25, 48, 1, true]}/><primitive object={fabric} attach="material"/></mesh>
+    <mesh position={[0, 1.55, 0]} castShadow><cylinderGeometry args={[.16, .31, 1.25, 48, 1, true]}/><meshStandardMaterial map={texture} roughness={kind === 'bridal' ? .24 : .48} metalness={kind === 'bridal' ? .12 : .02} side={THREE.DoubleSide}/></mesh>
     <mesh position={[0, 2.3, 0]}><sphereGeometry args={[.22, 24, 24]}/><meshStandardMaterial color="#c8a58c" roughness={.65}/></mesh>
-    <mesh position={[0, .87, 0]}><coneGeometry args={[.55, .8, 48, 1, true]}/><primitive object={fabric} attach="material"/></mesh>
+    <mesh position={[0, .87, 0]}><coneGeometry args={[.55, .8, 48, 1, true]}/><meshStandardMaterial map={texture} roughness={kind === 'bridal' ? .24 : .48} metalness={kind === 'bridal' ? .12 : .02} side={THREE.DoubleSide}/></mesh>
     <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[.035, .035, .35, 12]}/><meshStandardMaterial color="#c8a58c"/></mesh>
     <mesh position={[0, .27, 0]}><cylinderGeometry args={[.045, .045, .25, 12]}/><meshStandardMaterial color="#b99a7a" metalness={.8}/></mesh>
     {kind === 'corporate' && <mesh position={[0, 1.92, .17]}><boxGeometry args={[.1, .7, .035]}/><meshStandardMaterial color="#b6a27e" metalness={.4}/></mesh>}
