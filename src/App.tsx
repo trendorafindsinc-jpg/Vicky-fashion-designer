@@ -27,7 +27,7 @@ function Portal({ z, index }: { z: number; index: number }) {
     <mesh position={[-3.5, 2.1, 0]}><boxGeometry args={[.12, 4.2, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
     <mesh position={[3.5, 2.1, 0]}><boxGeometry args={[.12, 4.2, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
     <mesh position={[0, 4.2, 0]}><boxGeometry args={[7.1, .12, .22]}/><meshStandardMaterial color={colors[index]} metalness={.6} roughness={.3}/></mesh>
-    <Text position={[0, 3.75, -.03]} fontSize={.16} color="#e8d6c2" anchorX="center" letterSpacing={.16}>{['THE SIGNATURE ROOM','OCCASION GALLERY','BRIDAL SALON','THE FITTING SUITE'][index]}</Text>
+    <Text position={[0, 3.75, -.03]} fontSize={.16} color="#e8d6c2" anchorX="center" letterSpacing={.16}>{['ANKARA ATELIER','ENGLISH WEAR GALLERY','CORPORATE STYLE SUITE','THE FITTING SUITE'][index]}</Text>
     <pointLight position={[0, 3.3, -1]} color={colors[index]} intensity={index === 0 ? 16 : 12} distance={9}/>
   </group>;
 }
@@ -46,9 +46,9 @@ function DisplayForm({ position, color, scale = 1 }: { position: [number, number
 function StoreArchitecture() {
   const roomZ = [3, -5, -13, -21, -29];
   return <group>
-    <mesh position={[0, -.13, -12]} receiveShadow><boxGeometry args={[9, .25, 42]}/><meshStandardMaterial color="#6b5a4c" roughness={.28}/></mesh>
-    <mesh position={[0, 4.55, -12]}><boxGeometry args={[9, .18, 42]}/><meshStandardMaterial color="#211d1a" roughness={.65}/></mesh>
-    <mesh position={[-4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#29231f" roughness={.72}/></mesh>
+    <mesh position={[0, -.13, -12]} receiveShadow><boxGeometry args={[9, .25, 42]}/><meshStandardMaterial color="#c9c0b3" metalness={.22} roughness={.2}/></mesh>
+    <mesh position={[0, 4.55, -12]}><boxGeometry args={[9, .18, 42]}/><meshStandardMaterial color="#eee6db" metalness={.12} roughness={.24}/></mesh>
+    <mesh position={[-4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#d8cbb9" metalness={.25} roughness={.2}/></mesh>
     <mesh position={[4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#29231f" roughness={.72}/></mesh>
     {roomZ.map((z, i) => <Portal key={i} z={z} index={Math.min(i, 3)}/>)}
     <DisplayForm position={[-1.55, 0, 0]} color="#a66d54" scale={1.04}/>
@@ -82,10 +82,10 @@ function StoreScene() {
 
 const rooms = [
   { number: '00', label: 'THE ENTRANCE', title: <>A store you<br/><i>step into.</i></>, copy: 'Welcome to the Vicky Fashion House. A world of considered style, personal expression and pieces made to be remembered.', action: 'ENTER THE HOUSE', hint: 'SCROLL TO WALK INSIDE' },
-  { number: '01', label: 'THE SIGNATURE ROOM', title: <>Find your<br/><i>silhouette.</i></>, copy: 'Sculptural shapes, confident tailoring and signature pieces designed around the way you want to feel.', action: 'EXPLORE SIGNATURE', hint: 'ROOM ONE · SIGNATURE LOOKS' },
-  { number: '02', label: 'THE OCCASION GALLERY', title: <>Make an<br/><i>entrance.</i></>, copy: 'Celebration dressing with presence. Elegant occasion wear, striking details and unforgettable finishes.', action: 'DISCOVER OCCASION', hint: 'ROOM TWO · OCCASION WEAR' },
-  { number: '03', label: 'THE BRIDAL SALON', title: <>Your moment.<br/><i>Your design.</i></>, copy: 'A personal approach to bridal and milestone dressing, shaped around your story and your vision.', action: 'EXPLORE BRIDAL', hint: 'ROOM THREE · BRIDAL & BESPOKE' },
-  { number: '04', label: 'THE FITTING SUITE', title: <>Made for you.<br/><i>Only you.</i></>, copy: 'Every great piece begins with a conversation. Let us make something that feels unmistakably yours.', action: 'BOOK A PRIVATE FITTING', hint: 'THE FINAL ROOM · YOUR APPOINTMENT' }
+  { number: '01', label: 'ANKARA ATELIER', title: <>Find your<br/><i>silhouette.</i></>, copy: 'A celebration of Nigerian style: richly patterned Ankara, bold colour stories, elegant cuts and beautifully considered details.', action: 'EXPLORE SIGNATURE', hint: 'ROOM ONE · SIGNATURE LOOKS' },
+  { number: '02', label: 'ENGLISH WEAR GALLERY', title: <>Make an<br/><i>entrance.</i></>, copy: 'Discover refined English wear alongside contemporary Nigerian looks — from crisp shirts and flowing dresses to polished two-piece ensembles.', action: 'DISCOVER OCCASION', hint: 'ROOM TWO · OCCASION WEAR' },
+  { number: '03', label: 'CORPORATE STYLE SUITE', title: <>Your moment.<br/><i>Your design.</i></>, copy: 'Confident corporate dressing for women and men: tailored suits, office dresses, shirts and smart separates with a distinctive finish.', action: 'EXPLORE BRIDAL', hint: 'ROOM THREE · BRIDAL & BESPOKE' },
+  { number: '04', label: 'THE FITTING SUITE', title: <>Made for you.<br/><i>Only you.</i></>, copy: 'From Ankara statement pieces to English and corporate wear, book a personal consultation at our Ilaro atelier.', action: 'BOOK A PRIVATE FITTING', hint: 'THE FINAL ROOM · YOUR APPOINTMENT' }
 ];
 
 function App() {
@@ -136,8 +136,8 @@ function App() {
       <div className="room-index">{room.number}<span> / 04</span></div>
       {i === 0 && <button className="scroll-cue" onClick={() => goRoom(1)}><span>SCROLL TO ENTER</span><ArrowDown size={16}/></button>}
     </section>)}
-    <footer className="walk-footer"><a className="wordmark" href="#room-0">VICKY <span>FASHION HOUSE</span></a><span>AN IMMERSIVE ATELIER EXPERIENCE</span><a href="https://instagram.com/" target="_blank" rel="noreferrer">INSTAGRAM <ArrowUpRight size={13}/></a></footer>
-    {booking && <div className="modal-backdrop" onClick={() => setBooking(false)}><div className="booking-modal" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setBooking(false)}><X/></button>{sent ? <><Check size={32}/><h2>Almost there.</h2><p>Your email app should open with the appointment details. Send it to complete your request.</p><button className="gold-button" onClick={() => { setBooking(false); setSent(false); }}>Close</button></> : <><div className="form-kicker">THE FITTING SUITE · PRIVATE APPOINTMENTS</div><h2>Let's create <i>your piece.</i></h2><p>Tell us what you have in mind and Vicky's team can take it from there.</p><form onSubmit={submit}><label>Your name<input required value={form.name} onChange={e => setForm({...form, name: e.target.value})}/></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})}/></label><label>What are we creating?<select value={form.service} onChange={e => setForm({...form, service: e.target.value})}><option>Bespoke outfit</option><option>Signature look</option><option>Occasion wear</option><option>Bridal</option><option>Consultation</option></select></label><label>Preferred date<input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label><label className="wide">Your vision<textarea rows={3} value={form.message} onChange={e => setForm({...form, message: e.target.value})}/></label><button className="gold-button wide" type="submit">SEND FITTING REQUEST <Send size={15}/></button></form><small>Sample booking flow — Vicky's confirmed contact details and a booking database are still required for launch.</small></>}</div></div>}
+    <footer className="walk-footer"><a className="wordmark" href="#room-0">VICKY <span>FASHION HOUSE</span></a><span>ANKARA · ENGLISH WEAR · CORPORATE</span><span className="atelier-address">ILARO, OGUN STATE, NIGERIA</span><a href="https://instagram.com/" target="_blank" rel="noreferrer">INSTAGRAM <ArrowUpRight size={13}/></a></footer>
+    {booking && <div className="modal-backdrop" onClick={() => setBooking(false)}><div className="booking-modal" onClick={e => e.stopPropagation()}><button className="close" onClick={() => setBooking(false)}><X/></button>{sent ? <><Check size={32}/><h2>Almost there.</h2><p>Your email app should open with the appointment details. Send it to complete your request.</p><button className="gold-button" onClick={() => { setBooking(false); setSent(false); }}>Close</button></> : <><div className="form-kicker">THE FITTING SUITE · PRIVATE APPOINTMENTS</div><h2>Let's create <i>your piece.</i></h2><p>Tell us what you have in mind and Vicky's team can take it from there.</p><form onSubmit={submit}><label>Your name<input required value={form.name} onChange={e => setForm({...form, name: e.target.value})}/></label><label>Email address<input required type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})}/></label><label>What are we creating?<select value={form.service} onChange={e => setForm({...form, service: e.target.value})}><option>Bespoke outfit</option><option>Ankara outfit</option><option>English wear</option><option>Corporate wear</option><option>Occasion wear</option><option>Bridal</option><option>Consultation</option></select></label><label>Preferred date<input type="date" value={form.date} onChange={e => setForm({...form, date: e.target.value})}/></label><label className="wide">Your vision<textarea rows={3} value={form.message} onChange={e => setForm({...form, message: e.target.value})}/></label><button className="gold-button wide" type="submit">SEND FITTING REQUEST <Send size={15}/></button></form><small>Sample booking flow — Vicky's confirmed contact details and a booking database are still required for launch.</small></>}</div></div>}
   </main>;
 }
 
