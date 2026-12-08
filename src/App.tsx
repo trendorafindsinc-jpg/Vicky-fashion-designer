@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Float, ContactShadows, Text, Sparkles } from '@react-three/drei';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
@@ -32,17 +32,61 @@ function Portal({ z, index }: { z: number; index: number }) {
   </group>;
 }
 
-function DisplayForm({ position, color, scale = 1 }: { position: [number, number, number]; color: string; scale?: number }) {
-  return <group position={position} scale={scale}>
-    <mesh position={[0, .13, 0]}><cylinderGeometry args={[.48, .55, .22, 48]}/><meshStandardMaterial color="#b9a68e" metalness={.55} roughness={.28}/></mesh>
-    <mesh position={[0, 1.55, 0]} castShadow><cylinderGeometry args={[.16, .31, 1.25, 32, 1, true]}/><meshStandardMaterial color={color} roughness={.32} metalness={.08} side={THREE.DoubleSide}/></mesh>
-    <mesh position={[0, 2.3, 0]}><sphereGeometry args={[.22, 24, 24]}/><meshStandardMaterial color="#c8a58c" roughness={.65}/></mesh>
-    <mesh position={[0, .87, 0]}><coneGeometry args={[.55, .8, 40, 1, true]}/><meshStandardMaterial color={color} roughness={.36} side={THREE.DoubleSide}/></mesh>
-    <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[.035, .035, .35, 12]}/><meshStandardMaterial color="#c8a58c"/></mesh>
-    <mesh position={[0, .27, 0]}><cylinderGeometry args={[.045, .045, .25, 12]}/><meshStandardMaterial color="#b99a7a" metalness={.8}/></mesh>
-  </group>;
+function makeFabric(kind: 'ankara' | 'english' | 'corporate' | 'bridal') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256; canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+  const palettes = {
+    ankara: ['#153f39', '#e7b34d', '#c64f36', '#f0d9a5'],
+    english: ['#d9c8ad', '#9e8065', '#f1e8d9', '#6d6257'],
+    corporate: ['#202b3b', '#b6a27e', '#d9dce0', '#536477'],
+    bridal: ['#eee2d0', '#c5a17d', '#fff9f0', '#b89b82']
+  };
+  const p = palettes[kind];
+  ctx.fillStyle = p[0]; ctx.fillRect(0, 0, 256, 256);
+  if (kind === 'ankara') {
+    for (let y = -32; y < 288; y += 64) for (let x = -32; x < 288; x += 64) {
+      ctx.save(); ctx.translate(x + 32, y + 32); ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = p[1]; ctx.fillRect(-18, -18, 36, 36);
+      ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = p[3]; ctx.lineWidth = 5; ctx.strokeRect(-25, -25, 50, 50);
+      ctx.restore();
+    }
+  } else if (kind === 'corporate') {
+    ctx.strokeStyle = p[1]; ctx.lineWidth = 3;
+    for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+    ctx.strokeStyle = '#ffffff22'; ctx.lineWidth = 1;
+    for (let x = 8; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+  } else if (kind === 'english') {
+    ctx.strokeStyle = p[1]; ctx.lineWidth = 7;
+    for (let x = 0; x <= 256; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+    ctx.strokeStyle = p[2]; ctx.lineWidth = 3;
+    for (let y = 0; y <= 256; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+  } else {
+    ctx.strokeStyle = p[1]; ctx.lineWidth = 4;
+    for (let y = 18; y < 256; y += 34) { ctx.beginPath(); ctx.moveTo(0, y); ctx.quadraticCurveTo(128, y - 24, 256, y); ctx.stroke(); }
+    for (let x = 18; x < 256; x += 42) { ctx.fillStyle = p[2]; ctx.beginPath(); ctx.arc(x, (x * 3) % 256, 4, 0, Math.PI * 2); ctx.fill(); }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+  texture.anisotropy = 8;
+  return texture;
 }
 
+function DisplayForm({ position, kind, scale = 1 }: { position: [number, number, number]; kind: 'ankara' | 'english' | 'corporate' | 'bridal'; scale?: number }) {
+  const texture = useMemo(() => makeFabric(kind), [kind]);
+  const fabric = useMemo(() => new THREE.MeshStandardMaterial({ map: texture, roughness: kind === 'bridal' ? .24 : .48, metalness: kind === 'bridal' ? .12 : .02, side: THREE.DoubleSide }), [texture, kind]);
+  return <group position={position} scale={scale}>
+    <mesh position={[0, .13, 0]}><cylinderGeometry args={[.48, .55, .22, 48]}/><meshStandardMaterial color="#b9a68e" metalness={.55} roughness={.28}/></mesh>
+    <mesh position={[0, 1.55, 0]} castShadow><cylinderGeometry args={[.16, .31, 1.25, 48, 1, true]}/><primitive object={fabric} attach="material"/></mesh>
+    <mesh position={[0, 2.3, 0]}><sphereGeometry args={[.22, 24, 24]}/><meshStandardMaterial color="#c8a58c" roughness={.65}/></mesh>
+    <mesh position={[0, .87, 0]}><coneGeometry args={[.55, .8, 48, 1, true]}/><primitive object={fabric} attach="material"/></mesh>
+    <mesh position={[0, 2.58, 0]}><cylinderGeometry args={[.035, .035, .35, 12]}/><meshStandardMaterial color="#c8a58c"/></mesh>
+    <mesh position={[0, .27, 0]}><cylinderGeometry args={[.045, .045, .25, 12]}/><meshStandardMaterial color="#b99a7a" metalness={.8}/></mesh>
+    {kind === 'corporate' && <mesh position={[0, 1.92, .17]}><boxGeometry args={[.1, .7, .035]}/><meshStandardMaterial color="#b6a27e" metalness={.4}/></mesh>}
+  </group>;
+}
 function StoreArchitecture() {
   const roomZ = [3, -5, -13, -21, -29];
   return <group>
@@ -51,10 +95,10 @@ function StoreArchitecture() {
     <mesh position={[-4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#d8cbb9" metalness={.25} roughness={.2}/></mesh>
     <mesh position={[4.55, 2.2, -12]}><boxGeometry args={[.18, 4.6, 42]}/><meshStandardMaterial color="#29231f" roughness={.72}/></mesh>
     {roomZ.map((z, i) => <Portal key={i} z={z} index={Math.min(i, 3)}/>)}
-    <DisplayForm position={[-1.55, 0, 0]} color="#a66d54" scale={1.04}/>
-    <DisplayForm position={[1.5, 0, -7.2]} color="#d2c0a4" scale={1.02}/>
-    <DisplayForm position={[-1.45, 0, -14.7]} color="#9c7770" scale={1.04}/>
-    <DisplayForm position={[1.45, 0, -22]} color="#c6a77f" scale={1.02}/>
+    <DisplayForm position={[-1.55, 0, 0]} kind="ankara" scale={1.04}/>
+    <DisplayForm position={[1.5, 0, -7.2]} kind="english" scale={1.02}/>
+    <DisplayForm position={[-1.45, 0, -14.7]} kind="corporate" scale={1.04}/>
+    <DisplayForm position={[1.45, 0, -22]} kind="bridal" scale={1.02}/>
     {[0,1,2,3].map((i) => <group key={i} position={[0, 0, -i * 8]}>
       <mesh position={[-3.4, 1.25, -2.8]}><boxGeometry args={[.08, 2.5, .08]}/><meshStandardMaterial color="#b08b69" metalness={.7}/></mesh>
       <mesh position={[3.4, 1.25, -2.8]}><boxGeometry args={[.08, 2.5, .08]}/><meshStandardMaterial color="#b08b69" metalness={.7}/></mesh>
