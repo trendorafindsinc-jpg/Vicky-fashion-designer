@@ -16,3 +16,15 @@
 .testimonial-section{position:relative;z-index:3;padding:120px 9%;background:#f1e9de;color:#30241b}.testimonial-section .editorial-heading h2{font-size:clamp(52px,6vw,80px)}.testimonial-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.testimonial-grid article{padding:34px 28px;background:#e6dacb;min-height:230px}.testimonial-grid article>b{font:50px 'Italiana',serif;color:#b58b56}.testimonial-grid article p{font:normal 22px/1.35 'Italiana',serif;color:#3a2d23}.testimonial-grid article span{font-size:8px;letter-spacing:.12em;color:#947858}.testimonial-section .sample-note{color:#9a7955}
 @media(max-width:760px){.market-photo{background-position:54% center}.market-canvas{opacity:.18}.bridal-section{grid-template-columns:1fr;padding:105px 8% 65px;min-height:1100px}.bridal-intro{max-width:100%}.bridal-intro h2{font-size:68px}.bridal-intro small{margin-top:25px}.bridal-model{height:520px;min-height:420px;margin-top:-10px}.bridal-side-note{right:3%;top:62%}.portfolio-section,.testimonial-section{padding:90px 7%}.design-grid{grid-template-columns:1fr 1fr;gap:12px}.design-card,.design-card-tall{min-height:0}.design-card img,.design-card-tall img{height:280px}.design-card-tall{grid-column:1/-1}.design-card-tall img{height:390px}.design-card h3{font-size:21px}.film-section{grid-template-columns:1fr;padding:90px 8%;gap:35px}.film-frame img{height:300px}.testimonial-grid{grid-template-columns:1fr}.testimonial-grid article{min-height:0}.editorial-heading{margin-bottom:40px}}
 @media(prefers-reduced-motion:reduce){.market-photo{transform:none}}
+
+
+/* Real Nigerian bridal photograph with a gentle mannequin-like turn */
+.bridal-photo-stage{display:flex;align-items:center;justify-content:center;perspective:1200px}
+.bridal-photo-turn{height:min(74vh,690px);width:min(100%,520px);display:flex;align-items:center;justify-content:center;transform-style:preserve-3d;animation:bridal-model-turn 8s ease-in-out infinite}
+.bridal-photo-turn img{height:100%;width:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 22px 45px #0009);border-radius:2px}
+@keyframes bridal-model-turn{0%,100%{transform:rotateY(-9deg) rotateZ(-.4deg)}50%{transform:rotateY(9deg) rotateZ(.4deg)}}
+.bridal-model .bridal-caption{bottom:2px}
+.design-card img,.film-frame img{background:#c9b7a1}
+.design-card:after{content:"NIGERIAN FASHION INSPIRATION";position:absolute;top:12px;left:12px;padding:7px 9px;background:#211a16c9;color:#f2dfc4;font-size:7px;letter-spacing:.14em}
+@media(max-width:760px){.bridal-photo-turn{height:500px;width:100%}.bridal-photo-turn img{object-fit:contain}}
+@media(prefers-reduced-motion:reduce){.bridal-photo-turn{animation:none;transform:none}}
