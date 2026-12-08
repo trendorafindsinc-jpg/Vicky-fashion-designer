@@ -147,6 +147,36 @@ const sections = [
   { no: '04', tag: 'LET’S MAKE YOUR OUTFIT', title: <>Ready when<br/><i>you are.</i></>, body: 'Tell us what you want to make, whether you already have your fabric or need us to source it. Let’s get your outfit started.', cta: 'START YOUR ORDER', hint: 'VICKY FASHION DESIGNER · ILARO, OGUN STATE' }
 ];
 
+
+function BridalFigure() {
+  const dress = useRef<THREE.Group>(null);
+  useFrame((state, delta) => { if (dress.current) dress.current.rotation.y += delta * .32; });
+  const skirt = new THREE.CylinderGeometry(.18, 1.05, 1.75, 48, 1, false);
+  return <group ref={dress} position={[0,-.2,0]}>
+    <mesh position={[0,1.05,0]}><sphereGeometry args={[.19,24,24]}/><meshStandardMaterial color="#b77f62" roughness={.8}/></mesh>
+    <mesh position={[0,1.42,0]}><capsuleGeometry args={[.16,.62,8,16]}/><meshStandardMaterial color="#b77f62" roughness={.8}/></mesh>
+    <mesh position={[-.27,1.43,0]} rotation={[0,0,-.18]}><capsuleGeometry args={[.075,.62,8,12]}/><meshStandardMaterial color="#b77f62"/></mesh>
+    <mesh position={[.27,1.43,0]} rotation={[0,0,.18]}><capsuleGeometry args={[.075,.62,8,12]}/><meshStandardMaterial color="#b77f62"/></mesh>
+    <mesh geometry={skirt} position={[0,.12,0]}><meshPhysicalMaterial color="#f4eee6" roughness={.32} metalness={.02} clearcoat={.5}/></mesh>
+    <mesh position={[0,.95,0]}><sphereGeometry args={[.3,32,20]}/><meshPhysicalMaterial color="#fffaf3" roughness={.24} clearcoat={.7}/></mesh>
+    <mesh position={[0,2.05,0]}><sphereGeometry args={[.16,24,24]}/><meshStandardMaterial color="#b77f62"/></mesh>
+    <mesh position={[0,2.24,-.02]}><sphereGeometry args={[.19,24,18]}/><meshStandardMaterial color="#241b18"/></mesh>
+    <mesh position={[0,2.12,-.19]}><boxGeometry args={[.48,.62,.025]}/><meshStandardMaterial color="#fffaf3" transparent opacity={.82}/></mesh>
+    <mesh position={[-.12,-.9,0]}><cylinderGeometry args={[.055,.06,.55,12]}/><meshStandardMaterial color="#b77f62"/></mesh>
+    <mesh position={[.12,-.9,0]}><cylinderGeometry args={[.055,.06,.55,12]}/><meshStandardMaterial color="#b77f62"/></mesh>
+    {Array.from({length:7},(_,i)=><mesh key={i} position={[0,.3+i*.12,.0]} rotation={[0,0,0]}><torusGeometry args={[.38+i*.055,.012,6,48]}/><meshStandardMaterial color="#d8cbbd" roughness={.45}/></mesh>)}
+  </group>;
+}
+function BridalShowcase() {
+  const [angleHint,setAngleHint] = useState('360° VIEW');
+  return <section className="bridal-section" id="bridal">
+    <div className="bridal-backdrop"/>
+    <div className="bridal-intro"><span>THE BRIDAL ATELIER / 01</span><h2>One moment.<br/><i>All eyes on you.</i></h2><p>A gown should be beautiful from every angle. Meet the sample bridal look, turning slowly to reveal its silhouette and details.</p><small>ROTATES AUTOMATICALLY · SCROLL TO EXPLORE</small></div>
+    <div className="bridal-model"><Canvas camera={{position:[0,1.5,5.4],fov:38}} dpr={[1,1.5]}><color attach="background" args={['#171310']}/><ambientLight intensity={1.4}/><spotLight position={[3,5,4]} intensity={75} angle={.55} penumbra={.8} color="#ffe5c4"/><pointLight position={[-3,2,-2]} intensity={35} color="#d9b58d"/><BridalFigure/><mesh rotation={[-Math.PI/2,0,0]} position={[0,-1.05,0]}><circleGeometry args={[2.5,64]}/><meshStandardMaterial color="#29221d" roughness={.45}/></mesh></Canvas><div className="bridal-caption">VICKY BRIDAL / SAMPLE LOOK</div></div>
+    <div className="bridal-side-note">THE ART OF THE PERFECT FIT <span>✦</span> ILARO, NIGERIA</div>
+  </section>;
+}
+
 function App() {
   const root = useRef<HTMLElement>(null);
   const [booking, setBooking] = useState(false);
@@ -215,6 +245,7 @@ function App() {
   };
 
   return <main className={'market-world ' + (reduced ? 'reduced-motion' : '')} ref={root}>
+    <div className="market-photo" aria-hidden="true"/>
     {!reduced && <div className="market-canvas">{sceneReady ? <MarketScene/> : <div className="market-loading">THE MARKET IS OPENING…</div>}</div>}
     <div className="market-atmosphere"/>
     <nav className="market-nav">
@@ -224,7 +255,7 @@ function App() {
       <button className="market-menu" onClick={() => setMobile(!mobile)} aria-label="Toggle menu">{mobile ? <X/> : <Menu/>}</button>
     </nav>
     <div className="market-progress"><span>MARKET WALK</span><div>{sections.map((section, index) => <button key={section.no} className={active === index ? 'active' : ''} onClick={() => go(index)} aria-label={'Go to ' + section.tag}><i/></button>)}</div><b>0{active + 1}<small> / 05</small></b></div>
-    {sections.map((section, index) => <section className={'market-section market-section-' + index} id={'market-' + index} key={section.no}>
+    <div className="market-journey">{sections.map((section, index) => <section className={'market-section market-section-' + index} id={'market-' + index} key={section.no}>
       <div className="market-copy">
         <div className="market-kicker"><span>{section.no}</span> / {section.tag}</div>
         <h1>{section.title}</h1>
@@ -234,7 +265,26 @@ function App() {
       </div>
       <div className="market-number">{section.no}<span> / 04</span></div>
       {index === 0 && <button className="market-scroll" onClick={() => go(1)}>SCROLL INTO THE MARKET <ArrowDown size={16}/></button>}
-    </section>)}
+    </section>)}</div>
+    <BridalShowcase/>
+    <section className="portfolio-section" id="designs">
+      <div className="editorial-heading"><span>THE VICKY COLLECTION / 01</span><h2>Made to be <i>remembered.</i></h2><p>A glimpse of the looks and details that inspire our work.</p></div>
+      <div className="design-grid">
+        <article className="design-card design-card-tall"><img src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1000&q=85" alt="Elegant bridal gown sample"/><span>01 / BRIDAL EDIT</span><h3>The unforgettable entrance</h3></article>
+        <article className="design-card"><img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=900&q=85" alt="African occasion wear sample"/><span>02 / OCCASION</span><h3>Colour with confidence</h3></article>
+        <article className="design-card"><img src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=900&q=85" alt="Fashion editorial sample"/><span>03 / SIGNATURE STYLE</span><h3>Details make the look</h3></article>
+      </div>
+      <p className="sample-note">SAMPLE GALLERY · VICKY'S OWN DESIGNS WILL REPLACE THESE IMAGES</p>
+    </section>
+    <section className="film-section" id="videos">
+      <div className="film-copy"><span>BEHIND THE STITCH / 02</span><h2>Every outfit has<br/><i>a story.</i></h2><p>From the first fabric choice to the final fitting, see the craft behind a beautiful finish.</p><button onClick={() => setBooking(true)}>PLAN YOUR OUTFIT <ArrowUpRight size={16}/></button></div>
+      <div className="film-frame"><img src="https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=1200&q=85" alt="Fashion atelier video placeholder"/><div className="film-play">▶</div><small>FASHION FILM PLACEHOLDER</small></div>
+    </section>
+    <section className="testimonial-section" id="testimonials">
+      <div className="editorial-heading"><span>NOTES FROM THE FITTING ROOM / 03</span><h2>Made with care.<br/><i>Worn with joy.</i></h2></div>
+      <div className="testimonial-grid"><article><b>“</b><p>The fit, the finish and the little details made all the difference. I felt completely myself.</p><span>SAMPLE TESTIMONIAL · CUSTOMER NAME</span></article><article><b>“</b><p>From choosing the fabric to the final outfit, the whole experience felt personal and thoughtful.</p><span>SAMPLE TESTIMONIAL · CUSTOMER NAME</span></article><article><b>“</b><p>Exactly the look I had imagined. Beautiful work and so much attention to detail.</p><span>SAMPLE TESTIMONIAL · CUSTOMER NAME</span></article></div>
+      <p className="sample-note">ILLUSTRATIVE PLACEHOLDERS · NOT REAL CUSTOMER REVIEWS</p>
+    </section>
     <footer className="market-footer"><a className="market-logo" href="#market-0">VICKY <span>FASHION DESIGNER</span></a><span>BUY YOUR CLOTH AND BRING IT — OR WE BUY IT AND FIT IT FOR YOU.</span><span>ILARO, OGUN STATE, NIGERIA</span></footer>
     {booking && <div className="market-modal-backdrop" onClick={() => setBooking(false)}><div className="market-modal" onClick={event => event.stopPropagation()}><button className="market-close" onClick={() => setBooking(false)}><X/></button>{sent ? <><Check size={30}/><h2>Enquiry prepared.</h2><p>Your email app should open with your order details. Send the message to complete your enquiry.</p><button className="market-submit" onClick={() => { setBooking(false); setSent(false); }}>CLOSE</button></> : <><div className="market-modal-kicker">LET’S MAKE SOMETHING BEAUTIFUL</div><h2>What are we <i>sewing?</i></h2><p>Bring your own fabric, or let us help you find the right one.</p><form onSubmit={submit}><label>Your name<input required value={form.name} onChange={event => setForm({ ...form, name: event.target.value })}/></label><label>Phone / WhatsApp<input required value={form.contact} onChange={event => setForm({ ...form, contact: event.target.value })}/></label><label className="full">Your fabric<select value={form.fabric} onChange={event => setForm({ ...form, fabric: event.target.value })}><option>I have my own fabric</option><option>Please source fabric for me</option><option>I need advice before deciding</option></select></label><label className="full">What would you like sewn?<select value={form.outfit} onChange={event => setForm({ ...form, outfit: event.target.value })}><option>Ankara outfit</option><option>Lace / occasion wear</option><option>Aso-oke outfit</option><option>Corporate wear</option><option>Bridal outfit</option><option>Traditional outfit</option><option>Other bespoke design</option></select></label><label className="full">Tell us what you have in mind<textarea rows={3} value={form.message} onChange={event => setForm({ ...form, message: event.target.value })}/></label><button className="market-submit full" type="submit">SEND MY ORDER ENQUIRY <Send size={15}/></button></form><small>Contact routing will be connected to Vicky’s confirmed WhatsApp or business email before final handover.</small></>}</div></div>}
   </main>;
