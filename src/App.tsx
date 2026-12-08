@@ -206,6 +206,18 @@ function App() {
           scrollTrigger: { trigger: el.closest('.market-section'), start: 'top 72%', end: 'top 28%', scrub: .8 }
         });
       });
+      gsap.utils.toArray<HTMLElement>('.bridal-intro, .editorial-heading, .film-copy, .film-frame, .design-card, .testimonial-grid article').forEach((el) => {
+        gsap.fromTo(el, { autoAlpha: 0, y: 38, filter: 'blur(8px)' }, {
+          autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power2.out',
+          scrollTrigger: { trigger: el, start: 'top 88%', end: 'top 58%', scrub: .7 }
+        });
+      });
+      gsap.utils.toArray<HTMLElement>('.bridal-photo-turn, .design-card img, .film-frame img').forEach((el) => {
+        gsap.fromTo(el, { scale: 1.055 }, {
+          scale: 1, ease: 'none',
+          scrollTrigger: { trigger: el, start: 'top bottom', end: 'bottom top', scrub: 1.1 }
+        });
+      });
     }, root);
     return () => {
       ctx.revert();
