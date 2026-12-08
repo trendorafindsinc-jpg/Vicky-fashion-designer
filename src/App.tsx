@@ -168,7 +168,6 @@ function BridalFigure() {
   </group>;
 }
 function BridalShowcase() {
-  const [angleHint,setAngleHint] = useState('360° VIEW');
   return <section className="bridal-section" id="bridal">
     <div className="bridal-backdrop"/>
     <div className="bridal-intro"><span>THE BRIDAL ATELIER / 01</span><h2>One moment.<br/><i>All eyes on you.</i></h2><p>A gown should be beautiful from every angle. Meet the sample bridal look, turning slowly to reveal its silhouette and details.</p><small>ROTATES AUTOMATICALLY · SCROLL TO EXPLORE</small></div>
@@ -218,7 +217,7 @@ function App() {
     gsap.ticker.lagSmoothing(0);
     const ctx = gsap.context(() => {
       gsap.timeline({
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom bottom', scrub: 1.25, onUpdate: self => { motion.progress = self.progress; const next = Math.min(4, Math.floor(self.progress * 5)); setActive(previous => previous === next ? previous : next); } }
+        scrollTrigger: { trigger: '.market-journey', start: 'top top', end: 'bottom bottom', scrub: 1.25, onUpdate: self => { motion.progress = self.progress; const next = Math.min(4, Math.floor(self.progress * 5)); setActive(previous => previous === next ? previous : next); } }
       }).to(motion, { progress: 1, ease: 'none' });
       gsap.utils.toArray<HTMLElement>('.market-copy').forEach((el) => {
         gsap.fromTo(el, { autoAlpha: 0, y: 54, filter: 'blur(12px)' }, {
