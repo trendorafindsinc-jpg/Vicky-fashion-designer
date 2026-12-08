@@ -167,14 +167,8 @@ function App() {
 
   useEffect(() => {
     if (reduced) return;
-    let idle: number | ReturnType<typeof setTimeout>;
-    const start = () => setSceneReady(true);
-    if ('requestIdleCallback' in window) idle = window.requestIdleCallback(start, { timeout: 1800 });
-    else idle = window.setTimeout(start, 450);
-    return () => {
-      if ('cancelIdleCallback' in window && typeof idle === 'number') window.cancelIdleCallback(idle);
-      else clearTimeout(idle as ReturnType<typeof setTimeout>);
-    };
+    const idle = window.setTimeout(() => setSceneReady(true), 450);
+    return () => window.clearTimeout(idle);
   }, [reduced]);
 
   useLayoutEffect(() => {
